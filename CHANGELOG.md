@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.19.3 — 2026-11-28
+
+### Fixed
+
+- A stretching payload can no longer take a session back off a day it already recorded. The Shortcut sends a rolling window of recent Bend workouts and every day it touches is recounted from scratch, which is what makes re-sending safe — but a window has an edge, and the day at that edge is cut off partway through. `write_habit` merges per day by replacing the whole record, so the partial recount won. On 2026-09-20 a 25-event window whose oldest workout landed mid-morning on 8/25 rewrote that day from two sessions to one, three weeks after a full Health export had measured both, on a run that was green and looked like every other. `_richer` in `import_shortcut_stretching.py` now decides each day: a higher count wins, and on a tie the record carrying detail wins. A windowed payload may raise a day and never lower it
+- The same replace had been stripping hand-transcribed days. `backfill_stretching.py` filled 9/2, 9/3, 9/6 and 9/9 from Bend's Recent History on 2026-09-10 — days Bend writes no HealthKit record for at all — and the very next Shortcut run, re-covering those dates with bare counted lines, took `routines` and `backfilled` straight back out of them. Detail now survives a payload that carries none, so the tooltip keeps the routine name and the day keeps its provenance. Those four days are restored here
+- The importer logs `kept the recorded value on N day(s) this window covered only in part` when it holds a day back, so the window sliding off the back of a day reads as itself rather than as a session going missing
+
+### Changed
+
+- The window was widened from 25 events to 100 on 2026-09-25, and 8/25 repaired itself on the first run at the new width — the whole day was back inside the window, so the recount returned it to two sessions with nothing about the day having changed except how much of it was being looked at. That is the clearest confirmation of the diagnosis the data could offer, and it is why this no longer hand-repairs that day
+- No day has gone down in the two months since, because at 100 events the window still holds every Bend workout in Health at once. That headroom is nearly spent: 81 sessions have arrived through this route since 2026-08-23, so at a session a day the window is full in about three weeks, and the oldest day starts being clipped again. The guard is preventive rather than curative today, which is the moment to land it
+- `docs/bend-stretching-shortcut.md`, `docs/habits-pipeline.md`, `AGENTS.md`, and the `habits-data` skill record the window's edge as the thing that makes re-sending non-trivial, that the guard is deliberately one-way — a count that genuinely needs to come down comes down through `import_health.py`, which reads a whole export and so is authoritative about a session's *absence* in a way a window never is — and that raising the event count buys headroom without removing the need for the guard, since any count can be outgrown
+- The guide describes the 100-event setting rather than the 25 it was written against, and notes that the gaps at 9/12, 9/14, 9/17 and 9/23 all survived the widening: the signature of a routine Bend never wrote to Health rather than of a window that was too short. Reaching further back cannot forward a record that does not exist
+
 ## 2.19.2 — 2026-11-20
 
 ### Changed
