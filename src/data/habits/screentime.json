@@ -3,7 +3,7 @@
   "label": "Screen time",
   "source": "macOS + iPhone",
   "unit": "h",
-  "updated_at": "2026-12-02T04:00:40Z",
+  "updated_at": "2026-12-02T17:15:34Z",
   "days": {
     "2026-07-26": {
       "value": 4.7322,
@@ -817,10 +817,10 @@
       }
     },
     "2026-12-01": {
-      "value": 4.0275,
+      "value": 4.9273,
       "extra": {
         "mac_h": 0.698,
-        "iphone_h": 3.329
+        "iphone_h": 4.229
       }
     }
   }
