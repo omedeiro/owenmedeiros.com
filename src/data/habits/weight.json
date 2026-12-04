@@ -3,7 +3,7 @@
   "label": "Weight",
   "source": "Withings",
   "unit": "lb",
-  "updated_at": "2026-12-04T02:02:51Z",
+  "updated_at": "2026-12-04T12:50:23Z",
   "days": {
     "2026-10-28": {
       "value": 184.5,
@@ -165,6 +165,12 @@
       "extra": {
         "time": "07:12",
         "readings": 2
+      }
+    },
+    "2026-12-03": {
+      "value": 184.0,
+      "extra": {
+        "time": "19:10"
       }
     }
   }
