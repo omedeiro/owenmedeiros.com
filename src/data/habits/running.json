@@ -3,7 +3,7 @@
   "label": "Running",
   "source": "Strava",
   "unit": "mi",
-  "updated_at": "2026-12-03T06:02:34Z",
+  "updated_at": "2026-12-04T06:01:50Z",
   "days": {
     "2019-01-01": {
       "value": 1.6046,
@@ -5405,11 +5405,11 @@
       }
     },
     "2024-12-03": {
-      "value": 6.1295,
+      "value": 1.0,
       "extra": {
-        "moving_time_s": 3052,
-        "distance_m": 9864,
-        "count": 2
+        "moving_time_s": 480,
+        "distance_m": 1609,
+        "count": 1
       }
     },
     "2024-12-05": {
