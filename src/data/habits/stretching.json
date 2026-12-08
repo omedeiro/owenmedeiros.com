@@ -3,7 +3,7 @@
   "label": "Stretching",
   "source": "Bend",
   "unit": "sessions",
-  "updated_at": "2026-12-05T19:09:52Z",
+  "updated_at": "2026-12-08T02:23:33Z",
   "days": {
     "2026-08-02": {
       "value": 1,
@@ -387,6 +387,12 @@
       "value": 1
     },
     "2026-12-04": {
+      "value": 1
+    },
+    "2026-12-05": {
+      "value": 1
+    },
+    "2026-12-08": {
       "value": 1
     }
   }
