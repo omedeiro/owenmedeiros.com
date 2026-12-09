@@ -3,7 +3,7 @@ layout: ../layouts/Md.astro
 title: Research
 ---
 
-Research and publications on superconducting detectors and electronics, produced while working in the Quantum Nanostructures and Nanofabrication Group at MIT.
+Research and publications on superconducting detectors and electronics, produced while working in the [Quantum Nanostructures and Nanofabrication Group](https://qnn-rle.mit.edu) at MIT.
 
 ## Theses
 
