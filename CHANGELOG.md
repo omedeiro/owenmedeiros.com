@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.19.4 — 2026-12-09
+
+### Added
+
+- Links to the MIT Quantum Nanostructures and Nanofabrication Group site (qnn-rle.mit.edu) wherever the group is named: the home page, `/about`, `/research` and `/projects/qnn-blog`
+
 ## 2.19.3 — 2026-11-28
 
 ### Fixed

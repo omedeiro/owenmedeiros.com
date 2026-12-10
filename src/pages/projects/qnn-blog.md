@@ -3,7 +3,7 @@ layout: ../../layouts/Md.astro
 title: QNN Group Blog
 ---
 
-A collection of posts from the Quantum Nanostructure and Nanofabrication (QNN) group, where I did my graduate research. The blog served as a digital lab notebook — a running record of experiments, results, and notes shared across the group.
+A collection of posts from the [Quantum Nanostructures and Nanofabrication (QNN) group](https://qnn-rle.mit.edu), where I did my graduate research. The blog served as a digital lab notebook — a running record of experiments, results, and notes shared across the group.
 
 <img src="/projects/qnn-blog/cover.png" alt="QNN group blog cover page" style="width: 60%; display: block; margin: 1.5rem auto;" />
 
