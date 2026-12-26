@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.19.5 — 2026-12-26
+
+### Changed
+
+- The home page and `/projects` link the soil dashboards at soil.owenmedeiros.com instead of the retired grafana.owenmedeiros.com
+- `/projects/soil-moisture` rewritten against the current soil-sensor repository: nine sensors (seven plants, two DHT22 climate nodes), eight dashboards, firmware 2.5.0 with a 12-hour offline queue, InfluxDB in Docker, Slack alerts and tested backups. Setup instructions that belong in the repository and uptime figures nobody measured are gone
+- New preview screenshot of the live dashboard, plus one of the room climate panels; the old gauge screenshot is removed
+
 ## 2.19.4 — 2026-12-09
 
 ### Added

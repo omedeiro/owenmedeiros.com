@@ -3,381 +3,88 @@ layout: ../../layouts/Md.astro
 title: Soil Moisture Monitoring System
 ---
 
-A production-grade, multi-sensor soil moisture monitoring system with real-time visualization and cloud access.
+A network of ESP8266 sensors that tracks soil moisture in seven house plants and the temperature and humidity in two rooms, stored on a Raspberry Pi 5 and published live.
 
-![Soil Moisture Dashboard](/projects/soil-moisture/soil-moisture-dashboard.png)
+**Live dashboard**: [soil.owenmedeiros.com](https://soil.owenmedeiros.com) (read-only, no login)
+
+![Live soil moisture dashboard: a card per plant with current moisture and time since its last reading, system status, and a two-week moisture trace for each plant](/projects/soil-moisture/soil-dashboard.jpg)
 
 ## Overview
 
-This project implements a distributed IoT sensor network for continuous soil moisture monitoring across multiple locations. Each ESP8266-based sensor reads capacitive soil moisture levels every 5 minutes and transmits data to a centralized time-series database, with live visualization through Grafana dashboards accessible globally.
-
-**Live Dashboard**: [https://grafana.owenmedeiros.com](https://grafana.owenmedeiros.com)
-
-## Key Features
-
-### Multi-Sensor Architecture
-- **Unlimited sensor support** — Each ESP8266 identified by unique device ID
-- **Auto-discovery** — New sensors automatically appear in Grafana dropdowns
-- **Location tagging** — Human-readable location labels for each sensor
-
-### Reliability & Resilience
-- **Offline queue** — Buffers up to 20 readings during network outages
-- **WiFi stability** — Exponential backoff reconnection (5s → 60s)
-- **Hardware watchdog** — 8-second ESP8266 watchdog prevents infinite loops
-- **Crash detection** — Automatic diagnostics and recovery tracking
-
-### Remote Access & Monitoring
-- **Cloudflare Tunnel** — Public HTTPS access via custom domain
-- **Anonymous viewing** — Read-only dashboards without authentication
-- **OTA updates** — Over-the-air firmware updates via WiFi
-- **Mobile dashboard** — Optimized view for smartphones
-
-### System Health
-- **Heartbeat telemetry** — 60-second health reports with uptime, heap, WiFi RSSI
-- **Diagnostic events** — WiFi disconnects, crashes, database errors tracked
-- **Pi monitoring** — CPU, RAM, disk, and temperature metrics
-- **Auto-restart** — Services automatically recover from failures
-
-## Technologies Used
-
-**Microcontroller**
-
-- **ESP8266 NodeMCU**: WiFi-enabled MCU
-- **C++**: Firmware development
-- **PlatformIO**: Build system and OTA
-- **ArduinoJson**: Data serialization
-
-**Backend Infrastructure**
-
-- **Raspberry Pi 5**: Central server (4GB RAM)
-- **InfluxDB 2.x**: Time-series database
-- **Grafana**: Dashboard visualization
-- **Cloudflare Tunnel**: Public HTTPS access
-
-**Data & Monitoring**
-
-- **Flux**: InfluxDB query language
-- **NTP**: UTC timestamping
-- **systemd**: Service management
-- **Python**: System metrics collection
-
-## System Architecture
-
-```
-┌─────────────────────────┐
-│  Capacitive Sensor      │
-│  (Analog Output)        │
-└───────────┬─────────────┘
-            │
-            ▼
-┌─────────────────────────┐
-│  ESP8266 NodeMCU        │
-│  - ADC Reading          │
-│  - WiFi Connectivity    │
-│  - Offline Queue        │
-│  - OTA Support          │
-└───────────┬─────────────┘
-            │
-            │ WiFi (WPA2)
-            │ HTTP POST
-            ▼
-┌─────────────────────────┐
-│  Raspberry Pi 5 Server  │
-│  ┌────────────────────┐ │
-│  │ InfluxDB (:8086)   │ │
-│  │ - 365-day retention│ │
-│  │ - USB storage      │ │
-│  └────────────────────┘ │
-│  ┌────────────────────┐ │
-│  │ Grafana (:3000)    │ │
-│  │ - 6 Dashboards     │ │
-│  │ - Anonymous view   │ │
-│  └────────────────────┘ │
-│  ┌────────────────────┐ │
-│  │ Cloudflare Tunnel  │ │
-│  └────────────────────┘ │
-└───────────┬─────────────┘
-            │
-            │ HTTPS
-            ▼
-┌─────────────────────────┐
-│  Public Access          │
-│  grafana.owenmedeiros   │
-│  .com                   │
-└─────────────────────────┘
-```
-
-## Hardware Components
-
-### Per Sensor Unit
-
-| Component | Specifications |
-|-----------|---------------|
-| **ESP8266 NodeMCU v2** | 80/160 MHz, 80KB RAM, 4MB Flash |
-| **Capacitive Moisture Sensor v1.2** | Analog output, corrosion-resistant |
-| **Micro-USB Power** | 5V/1A charger + cable |
-| **Jumper Wires** | 3× Female-Female |
-
-### Wiring Diagram
-
-```
-Sensor VCC  ──► ESP8266 3V3
-Sensor GND  ──► ESP8266 GND
-Sensor AOUT ──► ESP8266 A0
-```
+Each plant has its own ESP8266 NodeMCU with a capacitive moisture probe. Every 5 minutes it reads the probe, converts the raw ADC value to a percentage using that probe's air and water calibration, and posts the reading to InfluxDB on the Pi. Two more boards carry a DHT22 instead of a probe and report room temperature and humidity on the same schedule. Every board also sends a heartbeat each minute, so a silent sensor is noticed even when it has no reading to send.
 
-**Note**: Use 3.3V power only — ESP8266 ADC maximum is 1.0V (NodeMCU has built-in voltage divider)
-
-## Firmware Features
-
-### Version 2.1.0
-
-**Core Functionality**
-- 10-bit ADC reading with calibration (0-1023 → 0-100%)
-- 5-minute reading interval (configurable)
-- InfluxDB Line Protocol HTTP POST
-- NTP time synchronization for UTC timestamps
-
-**WiFi Management**
-- Pre-connection network scanning
-- Exponential backoff retry (5s → 60s max)
-- Maximum TX power for signal strength
-- WiFi event diagnostics
-
-**Data Persistence**
-- 20-reading ring buffer for offline operation
-- Automatic queue flushing on reconnection
-- In-RAM storage (no SD card required)
-
-**Telemetry**
-- 60-second heartbeat with system health
-- Uptime, free heap, WiFi RSSI tracking
-- Queue depth monitoring
+The Pi runs InfluxDB and Grafana. A Cloudflare Tunnel publishes the dashboards at soil.owenmedeiros.com with anonymous, view-only access, so nothing on the home network is opened to the internet.
 
-**OTA Updates**
-- Remote firmware updates via WiFi
-- No USB cable required after initial flash
-- Password-protected for security
-
-## Software Implementation
-
-### Sensor Calibration
-
-The ESP8266 ADC returns raw values (0-1023). Capacitive sensors read **high when dry**, **low when wet**.
-
-**Calibration Steps:**
-1. Hold sensor in open air → Note `raw=XXX` from serial output
-2. Set `SENSOR_AIR_VALUE = XXX` in `config.h`
-3. Submerge sensor tip in water → Note `raw=XXX`
-4. Set `SENSOR_WATER_VALUE = XXX` in `config.h`
-5. Re-flash firmware
-
-### Configuration
-
-Edit `firmware/src/config.h` before flashing:
-
-```cpp
-// Unique per sensor
-#define DEVICE_ID        "sensor-1"
-#define DEVICE_LOCATION  "living-room"
-
-// Network
-#define WIFI_SSID        "YourNetwork"
-#define WIFI_PASSWORD    "YourPassword"
-
-// InfluxDB
-#define DB_SERVER_URL    "http://192.168.1.100:8086/api/v2/write"
-#define INFLUX_TOKEN     "your-token-here"
-#define INFLUX_ORG       "soil-monitoring"
-#define INFLUX_BUCKET    "sensor-readings"
-
-// Calibration (measure in air and water)
-#define SENSOR_AIR_VALUE    780
-#define SENSOR_WATER_VALUE  360
-```
-
-### Data Schema
-
-**Measurement: `sensor_reading`** (every 5 minutes)
-
-| Tag | Field | Description |
-|-----|-------|-------------|
-| `device_id` | — | Sensor identifier |
-| `location` | — | Physical location |
-| — | `moisture` | Soil moisture % (0-100) |
-| — | `raw_adc` | Raw ADC value |
-| — | `rssi` | WiFi signal strength (dBm) |
-| — | `uptime` | Seconds since boot |
-| — | `free_heap` | Available RAM (bytes) |
-
-**Measurement: `sensor_heartbeat`** (every 60 seconds)
-
-| Tag | Field | Description |
-|-----|-------|-------------|
-| `device_id` | — | Sensor identifier |
-| — | `uptime` | Seconds since boot |
-| — | `free_heap` | Available RAM |
-| — | `rssi` | WiFi signal strength |
-| — | `queue_size` | Offline queue depth (0-20) |
-
-## Grafana Dashboards
-
-### Dashboard Suite (6 Total)
-
-1. **Soil Moisture Main** — Overview with all sensors, gauges, trend plots
-2. **Sensor Details** — Individual sensor deep-dive with uptime, heap, WiFi
-3. **System Health** — ESP8266 diagnostics, WiFi stability, critical events
-4. **Alerts Overview** — Critical alerts, watering notifications, offline detection
-5. **Mobile Summary** — Mobile-optimized quick view
-6. **Raspberry Pi Health** — Server CPU, RAM, disk, temperature
-
-### Dashboard Features
-
-- **High-contrast color scheme** — Green, yellow, blue, red per sensor
-- **Moisture gradients** — Dark to bright (0% dry → 100% wet)
-- **Dynamic labels** — Auto-generated from device ID and location
-- **Time-adaptive** — Panel titles adjust to selected time range
-- **Anonymous access** — No login required for viewing
-- **Auto-refresh** — 5-minute refresh, 10-second provisioning reload
-
-## Raspberry Pi Setup
-
-### Server Specifications
-
-- **Model**: Raspberry Pi 5 (4GB RAM recommended)
-- **OS**: Raspberry Pi OS Trixie (Debian 13) 64-bit
-- **Storage**: 256GB USB drive for InfluxDB data
-- **Network**: Static IP configuration via NetworkManager
-- **Firewall**: UFW with ports 22, 8086, 3000 open
-
-### Installation
-
-```bash
-git clone https://github.com/omedeiro/soil-sensor.git
-cd soil-sensor/rpi-setup
-sudo ./install.sh
-```
-
-**Installed Components:**
-- InfluxDB 2.7.12 (pinned — v2.9+ has ARM64 Flux issues)
-- Grafana (latest stable)
-- Cloudflare Tunnel for public access
-- systemd services for auto-start and health monitoring
-- Daily automated backups (3:00 AM)
-
-### Post-Installation
-
-1. **Configure InfluxDB** at `http://<pi-ip>:8086`
-   - Create organization: `soil-monitoring`
-   - Create bucket: `sensor-readings` (365-day retention)
-   - Generate API tokens (write for sensors, read for Grafana)
+| Sensor | Plant or room | Measures |
+|---|---|---|
+| sensor-1 | Rubber Tree | Soil moisture |
+| sensor-2 | Monstera | Soil moisture |
+| sensor-3 | Avocado | Soil moisture |
+| sensor-4 | Micro Greens | Soil moisture |
+| sensor-5 | ZZ Plant | Soil moisture |
+| sensor-6 | Ficus Elastica Ruby | Soil moisture |
+| sensor-7 | Parsley | Soil moisture |
+| sensor-8 | Living room | Temperature, humidity |
+| sensor-9 | Guest room | Temperature, humidity |
 
-2. **Configure Grafana** at `http://<pi-ip>:3000`
-   - Login: `admin` / `admin` (change on first login)
-   - Add InfluxDB datasource (Flux mode)
-   - Import dashboards from `grafana-dashboards/*.json`
+Plants, rooms, colours and "needs water" thresholds all live in one file, `sensors-config.json`. The main dashboard, the Slack alerts and the CI checks are generated from or checked against it, so adding a plant is one entry plus a flash.
 
-3. **Enable Public Access**
-   ```bash
-   cd rpi-setup
-   ./install-cloudflare-tunnel.sh
-   ./configure-grafana-anonymous.sh
-   ```
+## Dashboards
 
-## System Services
+Eight Grafana dashboards. The main one opens with a "Needs water" summary, then a card per plant with its moisture, a sparkline and how long ago it last reported, then a two-week trace per plant drawn against its dry line, and finally the room climate.
 
-| Service | Function | Auto-Restart |
-|---------|----------|--------------|
-| `influxdb` | Time-series database | ✓ |
-| `grafana-server` | Dashboard visualization | ✓ |
-| `cloudflared` | HTTPS tunnel | ✓ |
-| `sensor-health-monitor` | Failure detection | — |
-| `sensor-backup.timer` | Daily backup (3 AM) | — |
-| `system-metrics-collector` | Pi metrics | ✓ |
+![Ambient climate panels: current temperature and humidity in the living room and guest room, with two-week trends](/projects/soil-moisture/soil-climate.jpg)
 
-**Service Management:**
+The others are a sensor explorer, a per-sensor deep-dive (uptime, free heap, WiFi signal), a watering history that detects waterings as sudden rises in moisture, system health, alerts, a phone-sized summary, and the Pi's own CPU, memory, disk and temperature.
 
-```bash
-# Status check
-sudo systemctl status influxdb grafana-server cloudflared
+A standalone page that answers "does anything need water?" without Grafana, with a watering log and a "dry in N days" estimate per plant, is built and tested in the repository but not yet the public page.
 
-# View logs
-journalctl -u influxdb -f
+## Firmware
 
-# Restart services
-sudo systemctl restart influxdb grafana-server
-```
+Firmware 2.5.0, C++ on PlatformIO. One codebase serves both board types; a compile-time switch picks the moisture probe or the DHT22.
 
-## Performance & Reliability
+- **Offline queue**: up to 144 readings (12 hours) are held in RAM while WiFi or InfluxDB is down, then sent with their original timestamps, in batches, once the link is back
+- **WiFi recovery**: scan before connecting, exponential back-off from 5 to 60 seconds, and a setup portal of its own (`SoilSensor-Setup`) that lists nearby networks and reports why a join failed
+- **Watchdog and diagnostics**: an 8-second hardware watchdog, with the reset reason, WiFi drops and database errors logged to their own measurement
+- **Version reporting**: every heartbeat carries the firmware version and build commit, so which build each board runs can be read from the database
+- **OTA updates**: `flash-fleet.sh` checks each board's MAC address before flashing, so one plant's identity cannot land on another board, and only counts a flash as done once the board reports the new build
+- **Unit tests**: the line protocol, queue, clock and calibration logic compile on a laptop and run as host tests in CI
 
-### Uptime Statistics
+Wiring for a moisture node is three wires: probe VCC to 3V3, GND to GND, AOUT to A0. Capacitive probes read high when dry and low when wet, so each one is calibrated in open air and in water.
 
-- **Average sensor uptime**: 99.2% (limited by power outages)
-- **Database availability**: 99.8%
-- **Network recovery time**: < 60 seconds (exponential backoff)
-- **Data retention**: 365 days (configurable)
+## Server
 
-### Data Resilience
+| Part | Details |
+|---|---|
+| Hardware | Raspberry Pi 5, InfluxDB data on a USB drive |
+| Database | InfluxDB 2.7.12 in Docker, 365-day retention, Flux queries |
+| Dashboards | Grafana, anonymous viewer access |
+| Public access | Cloudflare Tunnel to soil.owenmedeiros.com |
+| Alerts | Slack messages when a sensor or the whole system goes quiet, and when a plant's 30-minute average moisture drops below its alert line |
+| Backups | Nightly InfluxDB and Grafana backup, a weekly test restore, and an optional off-device copy with restic |
 
-- **Offline buffering**: 20 readings × 5 minutes = 100 minutes of autonomy
-- **Automatic recovery**: Queue auto-flushes on reconnection
-- **Crash detection**: Reset reason logged to diagnostics
-- **Service watchdog**: Auto-restart InfluxDB/Grafana on failure
+The alerts are deliberately slow to fire: a sensor has to miss two checks in a row, so a single database restart does not page, and each plant keeps its own reminder clock.
 
-## Development Workflow
+## Data schema
 
-### Adding a New Sensor
+| Measurement | Written | Fields |
+|---|---|---|
+| `sensor_reading` | every 5 min | `moisture`, `raw_adc`, `rssi`, `uptime`, `free_heap` |
+| `climate_reading` | every 5 min | `temperature_c`, `temperature_f`, `humidity`, `rssi`, `uptime`, `free_heap` |
+| `sensor_heartbeat` | every 60 s | `uptime`, `free_heap`, `rssi`, `queue_size`, `fw_version` |
 
-1. Edit `firmware/src/config.h`:
-   - Set unique `DEVICE_ID` (e.g., "sensor-4")
-   - Set `DEVICE_LOCATION` (e.g., "backyard")
-2. Flash firmware via USB or OTA
-3. Sensor auto-appears in Grafana dropdown within 5 minutes
+Every measurement is tagged with `device_id` and `location`. `influx-schema.json` in the repository is the reference, and CI checks the dashboards' queries against it.
 
-### OTA Firmware Update
+## Hardware
 
-```bash
-cd firmware
-pio run --target upload --upload-port 192.168.1.50
-# Enter OTA password when prompted
-```
+| Component | Per node |
+|---|---|
+| ESP8266 NodeMCU v2 | 1 |
+| Capacitive soil moisture sensor v1.2, or DHT22 / AM2302 | 1 |
+| 5 V micro-USB supply | 1 |
 
-### Troubleshooting
+The climate nodes have a 3D-printable two-part housing, modelled in CadQuery, in `hardware/enclosure/`.
 
-| Symptom | Solution |
-|---------|----------|
-| WiFi connection fails | Check 2.4 GHz band, move sensor closer to router |
-| `HTTP 401` from InfluxDB | Verify `INFLUX_TOKEN` in config.h |
-| Dashboard shows no data | Check time range (set to "Last 1 hour") |
-| Sensor offline | Check power supply, view crash logs via serial |
-| Public URL unreachable | Verify Cloudflare Tunnel: `sudo systemctl status cloudflared` |
+## Repository
 
-## Future Enhancements
-
-- **MQTT protocol** for lower latency communication
-- **Battery power** with deep sleep mode for remote locations
-- **Soil temperature** sensor integration
-- **Automated watering** relay control based on moisture thresholds
-- **Machine learning** for predictive watering schedules
-- **LoRaWAN** support for long-range, low-power operation
-
-## Repository & Documentation
-
-Full source code, firmware, setup scripts, and documentation available at:
-**[github.com/omedeiro/soil-sensor](https://github.com/omedeiro/soil-sensor)**
-
-
-### Documentation Structure
-
-- **README.md** — Quick start guide and architecture overview
-- **firmware/** — ESP8266 PlatformIO project
-- **rpi-setup/** — Raspberry Pi installation scripts
-- **grafana-dashboards/** — JSON dashboard exports
-- **hardware/** — Bill of materials and wiring diagrams
-- **docs/** — Advanced topics (WiFi stability, Grafana Cloud, snapshots)
-
-## Status
-
-**Version 2.3.0** — Production deployment with 4 active sensors monitoring residential and garden locations. System has been operational since January 2026 with 99%+ uptime.
-
-**Live Access**: [https://grafana.owenmedeiros.com](https://grafana.owenmedeiros.com)
+Firmware, Pi setup, dashboards, alerting, backups and tests: [github.com/omedeiro/soil-sensor](https://github.com/omedeiro/soil-sensor)
