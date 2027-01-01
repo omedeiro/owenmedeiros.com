@@ -3,7 +3,7 @@
   "label": "Push-ups",
   "source": "Strava",
   "unit": "reps",
-  "updated_at": "2026-12-31T06:01:45Z",
+  "updated_at": "2027-01-01T06:01:41Z",
   "days": {
     "2026-09-09": {
       "value": 15,
@@ -456,6 +456,12 @@
       }
     },
     "2026-12-22": {
+      "value": 20,
+      "extra": {
+        "count": 1
+      }
+    },
+    "2026-12-31": {
       "value": 20,
       "extra": {
         "count": 1
